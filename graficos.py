@@ -1,10 +1,10 @@
-
 import matplotlib.ticker as ticker
 import matplotlib.pyplot as plt
 import pandas as pd
 
 def grafico_inicial(tabela_junta)-> tuple[plt.Axes, str]:
 
+    # plots a line chart comparing the three Euribor maturities and inflation over time
     grafico_inicial = tabela_junta.plot(
         x="Data",
         y=["Euribor 3m", "Euribor 6m", "Euribor 12m", "Inflação"],
@@ -12,17 +12,21 @@ def grafico_inicial(tabela_junta)-> tuple[plt.Axes, str]:
         figsize=(10, 5),
     )
 
+    # sets annual x-axis ticks and rotates labels for readability
     tick_pos = list(range(0, len(tabela_junta) -1, 12))
     grafico_inicial.set_xticks(tick_pos)
     grafico_inicial.set_xticklabels(tabela_junta["Data"].iloc[tick_pos], rotation=45, ha="center")
 
+    # sets y-axis major grid steps to 0.5
     grafico_inicial.yaxis.set_major_locator(ticker.MultipleLocator(0.5))
 
+    # cleans axis labels, adds horizontal margins and a subtle grid
     grafico_inicial.set_xlabel("")
     grafico_inicial.set_ylabel("")
     grafico_inicial.margins(x= 0.02)
     grafico_inicial.grid(True, alpha= 0.3)
     plt.tight_layout()
+    # saves the initial chart to disk and returns the axes object and file path
     caminho_grafico_inicial="resultados/gráfico inicial.png"
     plt.savefig(caminho_grafico_inicial)
     return grafico_inicial, caminho_grafico_inicial
@@ -31,6 +35,7 @@ def grafico_inicial(tabela_junta)-> tuple[plt.Axes, str]:
 
 def grafico_acima_da_media(valores_acima_da_media)-> tuple[plt.Axes, str]:
 
+    # copies the filtered dataset and parses the date column into datetime objects
     grafico_acima_da_media= valores_acima_da_media.copy()
 
     datas= pd.to_datetime(grafico_acima_da_media["Data"], format="%m/%Y")
@@ -40,6 +45,7 @@ def grafico_acima_da_media(valores_acima_da_media)-> tuple[plt.Axes, str]:
 
     # Deslocamento em dias para colocar as 3 barras lado a lado em cada mês
     offsets = [-7, 0, 7]
+    # plots scatter points for each Euribor rate where values met the above-average filter
     for prazo in prazos:
         ax.scatter(
             datas,
@@ -49,6 +55,7 @@ def grafico_acima_da_media(valores_acima_da_media)-> tuple[plt.Axes, str]:
             label=prazo,
         )
 
+    # configures axis label, legend and layout, then saves and returns the figure path
     ax.set_ylabel("Valor")
     ax.legend()
     plt.tight_layout()
@@ -60,12 +67,14 @@ def grafico_acima_da_media(valores_acima_da_media)-> tuple[plt.Axes, str]:
 
 def grafico_correlacao(correlacao_pearson: pd.DataFrame)-> tuple[plt.Axes, str]:
 
+    # sets the rate name as index and transposes so time shifts sit on the x-axis
     grafico_correlacao= correlacao_pearson.copy()
     grafico_correlacao= grafico_correlacao.set_index("Taxa").T    
 
     fig, ax= plt.subplots(figsize=(8, 5))
     grafico_correlacao.plot(kind="bar", ax= ax)
 
+    # adds a zero reference line, formats axes and y-axis limits, then saves the chart
     ax.axhline(0, linestyle="--", linewidth=0.8)
     ax.set_xlabel("")
     ax.set_ylabel("Correlação de Pearson")
@@ -87,6 +96,7 @@ def tabela_grafico_final(
     prazos= df.columns[1:4]
     resultados= []
 
+    # computes regression slope and Pearson correlation against 12-month shifted inflation for each rate
     for i in prazos:
         dados= pd.DataFrame(
             {"Inflação": inflacao_12m, "Taxa": df[i]}
@@ -125,6 +135,7 @@ def tabela_grafico_final(
     df_12m.plot(kind="line", ax=ax_plot)
     ax_plot.grid(True, alpha=0.3)
 
+    # formats numeric columns to 4 decimal places and renders the summary table below the line chart
     ax_tab.axis("off")
     tab_fmt = resultados.copy()
     for col in ["Declive (12 meses)", "Correlação Pearson"]:
@@ -136,14 +147,9 @@ def tabela_grafico_final(
         cellLoc="center",
     )
 
+    # saves the combined figure and returns it together with its output path
     caminho = "resultados/tabela_e_grafico_linhas.png"
     plt.tight_layout()
     plt.savefig(caminho)
 
     return fig, caminho
-
-
-
-
-
-
